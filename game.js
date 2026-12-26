@@ -76,13 +76,25 @@ function ui(){const f=st.free>0,lock=busy||auto>0||f,b=f?st.fb:st.bet,lv=level(s
 const RING=['var(--m0)','var(--m1)','var(--m2)','var(--m3)'],TABS=[['all','All'],['open','Open'],['three','Classic 3-reel'],['fav','Favorites'],...TH.map((t,i)=>['t'+i,t[0]])];
 const ORDER=[...MACH].sort((a,b)=>a.need-b.need||(a.need?b.i-a.i:a.i-b.i));
 function lobby(){const L=ORDER.filter(m=>tab==='all'||(tab==='open'?m.need<=st.plays:tab==='three'?MODELS[m.md].c===3:tab==='fav'?st.fav.includes(m.i):'t'+m.t===tab));
- $('grid').innerHTML=L.map(m=>{const ok=m.need<=st.plays;return`<button class="tile ${ok?'':'shut'} ${MODELS[m.md].c===3?'sq':''}" data-i="${m.i}" ${ok?'':'aria-disabled="true"'}><span class="med" style="--a:${m.a};--b:${m.b};--r:${RING[m.ring]}">${img(m.icon)}</span>${ok?'':'<svg class="lk" viewBox="0 0 40 40" aria-hidden="true"><path fill="none" stroke="#e6edf8" stroke-width="5" d="M12 20v-7q0-8 8-8t8 8v7"/><rect x="6" y="18" width="28" height="19" rx="4" fill="#ffc933" stroke="#7a4a08"/><path fill="#3a1512" d="M18 24h4v7h-4z"/></svg>'}${st.fav.includes(m.i)?'<svg class="fv" viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 3-2 7-10 13z"/></svg>':''}<b>${m.name}</b><small>${ok?(MODELS[m.md].c===3?'3 reels, nudge':bonusName(m)):'Level '+level(m.need)}</small></button>`}).join('');
+ $('grid').innerHTML=L.map(m=>{const ok=m.need<=st.plays;return`<button class="tile ${ok?'':'shut'} ${MODELS[m.md].c===3?'sq':''}" data-i="${m.i}" ${ok?'':'aria-disabled="true"'}><span class="med" style="--a:${m.a};--b:${m.b};--r:${RING[m.ring]}">${img(m.icon)}</span>${ok?'':'<svg class="lk" viewBox="0 0 40 40" aria-hidden="true"><path fill="none" stroke="#e6edf8" stroke-width="5" d="M12 20v-7q0-8 8-8t8 8v7"/><rect x="6" y="18" width="28" height="19" rx="4" fill="#ffc933" stroke="#7a4a08"/><path fill="#3a1512" d="M18 24h4v7h-4z"/></svg>'}${st.fav.includes(m.i)?'<svg class="fv" viewBox="0 0 24 24"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 3-2 7-10 13z"/></svg>':''}<b class="${m.name.length>14&&m.name.length<19?'ln':''}">${m.name}</b><small>${ok?(MODELS[m.md].c===3?'3 reels, nudge':bonusName(m)):'Level '+level(m.need)}</small></button>`}).join('');
  $('none').hidden=!!L.length;$('chips').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}" class="${k===tab?'on':''}" aria-pressed="${k===tab}">${n}</button>`).join('')}
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=$('chips').scrollLeft;tab=b.dataset.k;lobby();$('chips').scrollLeft=x;$('grid').scrollLeft=0;tone(520,.06)};
 $('grid').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;const m=MACH[b.dataset.i];if(m.need>st.plays){toast(`${m.name} opens at level ${level(m.need)}. That is ${m.need-st.plays} more spins.`);tone(180,.15);return}st.m=m.i;save();tone(660,.1);go('table')};
 $('grid').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('grid').scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
-let sx=0;function go(v){if(view_==='lobby')sx=$('grid').scrollLeft;view_=v;clearTimeout(timer);const T=v==='table';$('lobby').hidden=T;$('table').hidden=!T;$('dday').hidden=!T;if(T)enter();else{lobby();$('grid').scrollLeft=sx}ui();song()}
+let sx=0;function go(v){if(view_==='lobby')sx=$('grid').scrollLeft;view_=v;clearTimeout(timer);const T=v==='table';$('lobby').hidden=T;$('table').hidden=!T;$('dday').hidden=!T;if(T){enter();ui();fit()}else{lobby();$('grid').scrollLeft=sx}ui();song()}
 $('back').onclick=()=>go('lobby');
+
+/* ---------- fit any screen ---------- */
+// Some tablets count the strip behind the system buttons as part of the screen. So the layout goes by the space the game really gets,
+// and a machine that would still be too tall is scaled down until all of it shows, with room for the nudge arrows.
+function fit(){const A=$('app'),h=A.clientHeight;if(!h)return;document.documentElement.style.setProperty('--dh',h/100+'px');const T=$('table'),r=$('rig'),f=$('frame');if(T.hidden)return;
+ const W=T.clientWidth,H=T.clientHeight,land=W>H&&innerHeight<=600,low=land?640:345,cap=land?.97:.94,add=D().c===3&&!f.classList.contains('nudging'),
+  put=(w,z)=>{w?T.style.setProperty('--w',w+'px'):T.style.removeProperty('--w');r.style.setProperty('--z',z);return T.scrollHeight<=H&&T.scrollWidth<=W+1};
+ if(add)f.classList.add('nudging');
+ // keep the normal size when it fits; otherwise weigh a wider machine against smaller lettering
+ if(!put(0,1)||r.offsetWidth<Math.min(low,W*.9)){let best=0,bw=low,bz=.45,first=0;for(let z=1;z>.4&&!(first&&z<first-.15);z=+(z-.025).toFixed(3)){const top=Math.min(land?1300:900,W*cap/z);if(top<low&&z>.45)continue;if(!put(Math.min(low,top),z))continue;let a=Math.min(low,top),b=top;while(b-a>8){const m=(a+b)/2;put(m,z)?a=m:b=m}first=first||z;const s=a*z**2.5;if(s>best){best=s;bw=a;bz=z}}put(bw,bz)}
+ if(add)f.classList.remove('nudging')}
+new ResizeObserver(()=>fit()).observe($('app'));addEventListener('orientationchange',()=>setTimeout(fit,300));
 
 /* ---------- a machine ---------- */
 const INFO={free:'Classic line wins',expand:'Wilds grow to fill the whole reel',multi:'Wilds multiply line wins by up to 5',drop:'Winners drop away for chain wins up to 5 times',stick:'Wilds stick during free spins',nudge:'Match the middle row, nudging a reel up or down'};
