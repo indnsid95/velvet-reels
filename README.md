@@ -1,30 +1,39 @@
 # Velvet Reels
 
-A pretend-money slot game with 290 machines. No ads, no real money.
+A pretend-money slot game with 290 machines, for Android and the web. No ads, no real money.
 
-## Put it online with GitHub Pages
+## First-time setup
 
-1. On github.com, make a new **public** repository.
-2. Choose **uploading an existing file** and drag in everything from this folder, including the `img` folder. Press **Commit changes**.
-3. Open **Settings**, then **Pages**. Set **Source** to **Deploy from a branch**. Under **Branch**, pick `main` and `/ (root)`, then press **Save**.
-4. Wait a minute or two. Your game's address shows at the top of that page.
+1. **Add the signing key first.** In the repository, open **Settings**, then **Secrets and variables**, then **Actions**, then **New repository secret**. Name it `SIGNING_KEY`. For the value, paste everything in `signing-key.txt`. Never upload that file here.
+2. **Upload the files.** Go to **Code**, choose **uploading an existing file**, and drag in everything from this folder, including `img`, `fonts`, `android` and `.github`. Press **Commit changes**.
+3. **Watch it build.** Open **Actions**. After a few minutes there is a green tick, and `velvet-reels.apk` is under **Releases**.
 
-`index.html` must sit at the top of the repository, not inside another folder.
+To also play it as a web page, and for Google sign-in in the app: **Settings**, **Pages**, source **Deploy from a branch**, branch `main`, folder `/ (root)`, **Save**.
 
 ## Send out an update
 
-Upload the changed files to the same repository, with the same names. That is all. Players see a "New update" window the next time they open the game, or within a few minutes if it is already open. Their money and level stay.
+Upload the changed files with the same names. GitHub builds a new APK and puts it under Releases by itself. The app then shows a "New update" window. The player taps it, downloads the file and opens it. Money and level stay.
 
-## Where progress is kept
+This works only while the repository is public and the signing key stays the same. Keep `signing-key.txt` somewhere safe: without it, the app can never be updated on phones that already have it.
 
-This copy saves on the player's own device. To move to another phone, tap **Save**, copy the backup code, and restore it on the new one.
+## Google sign-in
+
+Players can sign in with Google (Lobby, **Save**) to share one game between their devices. It uses the Firebase project named in `google-config.js`. In the Firebase console:
+
+1. **Authentication**, **Sign-in method**: turn on **Google**.
+2. **Authentication**, **Settings**, **Authorized domains**: add `your-name.github.io`.
+3. **Firestore**: create a database in production mode, and publish the text of `firestore.rules` under **Rules**. It lets each player reach only their own save.
+
+The Android app signs in through the website, so keep GitHub Pages turned on.
+
+## Google Play
+
+Google Play sends out updates itself and does not allow apps that update from elsewhere. For a Play version, set `REPO` to nothing in `.github/workflows/apk.yml`, which turns the update window off. Play also needs an AAB file instead of an APK.
 
 ## Files
 
-- `index.html`: the page and its styles
-- `game.js`: the lobby, reels, bonus rounds and saving
-- `engine.js`: the slot maths
-- `data.js`: the machines, their payouts and odds
-- `music.js`: the music
-- `update.js` and `sw.js`: the update window and offline play
-- `img`: the pictures
+- `index.html`, `game.js`, `engine.js`, `data.js`, `music.js`, `img`, `fonts`: the game
+- `google.js`, `google-config.js`, `firebase.js`, `signin.html`, `firestore.rules`: Google sign-in and online saving
+- `update.js`, `sw.js`: the update window, and offline play on the web
+- `android`: the Android app around the game, and the script that builds it
+- `.github/workflows/apk.yml`: tells GitHub to build after every push

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Velvet Reels sign-in</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link href="fonts/fonts.css" rel="stylesheet"><style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;box-sizing:border-box;text-align:center;background:#1b0a4a;color:#fff7e6;font:600 19px/1.4 Barlow,system-ui,sans-serif}h1{margin:0;font:400 40px/1.1 Limelight,serif;color:#ffd86b}p{margin:0;max-width:340px}button,a.b{font:800 20px Barlow,system-ui,sans-serif;min-height:58px;padding:0 28px;border:0;border-radius:12px;background:#fff;color:#1f1f1f;cursor:pointer;display:grid;place-items:center;text-decoration:none}[hidden]{display:none!important}</style></head>
+<body><h1>Velvet Reels</h1><p id="m">Sign in, then you go straight back to the game.</p><button id="g">Sign in with Google</button><a class="b" id="b" hidden>Back to the game</a>
+<script src="google-config.js"></script><script src="firebase.js"></script><script>
+// The Android app opens this page in the browser. After signing in, the answer goes back to that app and to no other.
+const s=(/[#&]s=([A-Za-z0-9]{20,64})$/.exec(location.hash)||[])[1],g=document.getElementById('g'),m=document.getElementById('m'),b=document.getElementById('b');
+if(!s||!GOOGLE_CONFIG.apiKey){g.hidden=true;m.textContent='Open the Velvet Reels app and press Sign in with Google there.'}
+const F=GOOGLE_CONFIG.apiKey?VelvetFire.open(GOOGLE_CONFIG):null;
+g.onclick=async()=>{g.disabled=true;try{const c=await F.popup();await F.out();const q=new URLSearchParams({s});if(c.idToken)q.set('i',c.idToken);else q.set('a',c.accessToken);b.href='intent://signin?'+q+'#Intent;scheme=velvetreels;package=app.velvetreels;end';g.hidden=true;b.hidden=false;m.textContent='You are signed in.';location.href=b.href}catch(e){g.disabled=false;m.textContent=/closed|cancelled/.test(e.code)?'Sign in, then you go straight back to the game.':'That did not work. Please try again.'}};
+</script></body></html>

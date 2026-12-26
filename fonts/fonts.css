@@ -1,0 +1,5 @@
+/* Barlow, Cinzel and Limelight, all free under the SIL Open Font License */
+@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(barlow-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:800;font-display:swap;src:url(barlow-800.woff2) format('woff2')}
+@font-face{font-family:'Cinzel';font-weight:900;font-display:swap;src:url(cinzel-900.woff2) format('woff2')}
+@font-face{font-family:'Limelight';font-weight:400;font-display:swap;src:url(limelight-400.woff2) format('woff2')}
