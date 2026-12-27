@@ -19,7 +19,10 @@ function drawSym(m,c){let s;do s=m.S[c][rnd(m.S[c].length)];while(s==='H');retur
 const view=(m,k)=>m.S.map((s,c)=>Array.from({length:m.r},(_,i)=>s[(k[c]+i+s.length)%s.length]));
 // One spin, start to finish. The screen only acts out what this returns.
 function play(m,free,stuck,grand){
- const k=m.S.map(s=>rnd(s.length)),g=view(m,k);if(stuck)for(const[c,r]of stuck)g[c][r]='L';
+ let k=m.S.map(s=>rnd(s.length));
+ // On 3-reel machines the bonus always lines up across the middle: when all three reels stop with a bonus symbol showing, they stop with it on the middle row.
+ if(m.f==='nudge'){const at=view(m,k).map(c=>c.indexOf('H'));if(!at.includes(-1))k=k.map((x,c)=>(x+at[c]-1+m.S[c].length)%m.S[c].length)}
+ const g=view(m,k);if(stuck)for(const[c,r]of stuck)g[c][r]='L';
  const land=g.map(c=>c.slice());let scat=0;for(const c of g)for(const s of c)if(s==='H')scat++;
  const out={land,k,steps:[],mult:0,scat,wm:1,wide:[],nudge:null,stuck:null};let cur=g;
  if(m.f==='expand'){g.forEach((c,i)=>{if(c.includes('L')){out.wide.push(i);c.fill('L')}})}
