@@ -33,10 +33,10 @@ function play(m,free,stuck){
   const from=[];cur=cur.map((c,i)=>{const keep=[];c.forEach((s,y)=>{if(!dead[i].has(y))keep.push([s,y])});const add=m.r-keep.length;from.push([...Array.from({length:add},(_,q)=>q-add),...keep.map(a=>a[1])]);return[...Array.from({length:add},()=>drawSym(m,i)),...keep.map(a=>a[0])]});
   out.steps[d-1].from=from}
  if(m.f==='stick'&&free){out.stuck=[];land.forEach((c,i)=>c.forEach((s,y)=>s==='L'&&out.stuck.push([i,y])))}
- // In free spins the machine makes the push itself (auto), so winners line up on their own.
- if(m.f==='nudge'&&!out.mult&&scat<3){let best=0;const opts=[];for(let c=0;c<m.c;c++)for(const d of[-1,1]){const q=k.slice();q[c]=(q[c]+d+m.S[c].length)%m.S[c].length;const v=view(m,q),r=score(m,v,1,free);opts.push({c,d,k:q,grid:v,hits:r.hits,mult:r.mult});if(r.mult>best)best=r.mult}
-  // q sets how often a push is offered. The rest of the time the reels stop somewhere no push would help, so a near match on screen always comes with arrows.
-  if(best){if(Math.random()<m.q)out.nudge={opts,best,auto:!!free};else{let o;do o=play(m,free,stuck);while(o.mult||o.nudge||o.scat>2);return o}}}
+ // When one reel is a single step from a match, the machine slides it into place by itself. nudge holds that move: the best one there is.
+ if(m.f==='nudge'&&!out.mult&&scat<3){let best=null;for(let c=0;c<m.c;c++)for(const d of[-1,1]){const q=k.slice();q[c]=(q[c]+d+m.S[c].length)%m.S[c].length;const v=view(m,q),r=score(m,v,1,free);if(r.mult>(best?best.mult:0))best={c,d,grid:v,hits:r.hits,mult:r.mult}}
+  // q sets how often that happens. The rest of the time the reels stop somewhere no slide would help, so a near match on screen always slides in.
+  if(best){if(Math.random()<m.q)out.nudge=best;else{let o;do o=play(m,free,stuck);while(o.mult||o.nudge||o.scat>2);return o}}}
  return out}
 /* ---------- jackpots ---------- */
 // Minor, Major and Grand have nothing to do with the reels. They are fixed amounts of money: JX times the biggest bet the player has ever been able to make.
