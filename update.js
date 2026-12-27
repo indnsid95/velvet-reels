@@ -22,9 +22,16 @@ async function changed(){const c=await caches.open(STORE);
 const idle=()=>!document.querySelector('dialog[open]')&&document.getElementById('bonus').hidden&&!/Stop|Nudge/.test(document.getElementById('go').textContent);
 // "Later" is remembered on the device, so closing and reopening the game doesn't ask again for a day.
 const LATER='velvet-reels-later',DAY=24*60*60*1000,wait=()=>{try{const t=+localStorage.getItem(LATER)||0;return Math.max(later,t)}catch(e){return later}};
+// One look at the server at a time, shared by the automatic check and the Update button.
+let looking=null;const find=()=>looking||(looking=changed().finally(()=>{looking=null}));
+// The Update button in the lobby. ask() says whether there is an update; the button ignores an earlier "Later".
+const chk=document.getElementById('chk'),toast=document.getElementById('toast');let toastT=0;
+const tell=t=>{toast.textContent=t;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),6000)};
+function manual(ask){chk.hidden=false;chk.onclick=async()=>{chk.disabled=true;toast.classList.remove('on');try{if(!navigator.onLine)throw 0;if(await ask()){if(!document.querySelector('dialog[open]'))dlg.showModal()}else tell('You have the newest version. Just uploaded one? Give it a few minutes, then check again.')}catch(e){tell('Could not check for an update. Check your connection and try again.')}chk.disabled=false}}
 let busy=false;
-async function check(){if(busy||document.hidden||!navigator.onLine||Date.now()<wait()||dlg.open)return;busy=true;try{if(await changed()){while(!idle())await new Promise(r=>setTimeout(r,1500));if(!dlg.open)dlg.showModal()}}catch(e){}busy=false}
+async function check(){if(busy||document.hidden||!navigator.onLine||Date.now()<wait()||dlg.open)return;busy=true;try{if(await find()){while(!idle())await new Promise(r=>setTimeout(r,1500));if(!dlg.open&&Date.now()>=wait())dlg.showModal()}}catch(e){}busy=false}
 if(ok){
+ manual(find);
  navigator.serviceWorker.register('sw.js').catch(()=>{});
  store(false).then(()=>setTimeout(check,3000)).catch(()=>{});
  setInterval(check,3*60*1000);document.addEventListener('visibilitychange',check);
@@ -33,7 +40,9 @@ if(ok){
 }
 // The Android app looks at the project's newest GitHub release instead. Android asks the player before it installs.
 if(APP&&APP.repo()){
- let url='';const look=async()=>{if(document.hidden||!navigator.onLine||Date.now()<later||dlg.open)return;try{const r=await fetch(`https://api.github.com/repos/${APP.repo()}/releases/latest`);if(!r.ok)return;const j=await r.json(),n=+(/^build-(\d+)$/.exec(j.tag_name)||[])[1],a=(j.assets||[]).find(x=>/\.apk$/.test(x.name));if(!(n>APP.build())||!a)return;url=a.browser_download_url;dlg.querySelector('p').textContent='Hey, there’s a new update. Tap Update now, then open the file when it finishes downloading. Your money and level stay the same.';const show=()=>{if(dlg.open)return;idle()?dlg.showModal():setTimeout(show,1500)};show()}catch(e){}};
+ let url='';const ask=async()=>{const r=await fetch(`https://api.github.com/repos/${APP.repo()}/releases/latest`);if(!r.ok)throw Error(r.status);const j=await r.json(),n=+(/^build-(\d+)$/.exec(j.tag_name)||[])[1],a=(j.assets||[]).find(x=>/\.apk$/.test(x.name));if(!(n>APP.build())||!a)return false;url=a.browser_download_url;dlg.querySelector('p').textContent='Hey, there’s a new update. Tap Update now, then open the file when it finishes downloading. Your money and level stay the same.';return true};
+ const look=async()=>{if(document.hidden||!navigator.onLine||Date.now()<later||dlg.open)return;try{if(!await ask())return;const show=()=>{if(dlg.open||Date.now()<later)return;idle()?dlg.showModal():setTimeout(show,1500)};show()}catch(e){}};
+ manual(ask);
  setTimeout(look,3000);setInterval(look,30*60*1000);document.addEventListener('visibilitychange',look);
  dlg.addEventListener('close',()=>{later=Date.now()+30*60*1000});document.getElementById('upd').onclick=()=>{dlg.close();APP.update(url)};
 }
