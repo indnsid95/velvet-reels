@@ -8,7 +8,7 @@ const test=window.VelvetTestFire,on=!!(test||(C&&C.apiKey))&&(!APP||!!(APP.signI
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // ref: this device's state when it last matched the account. mine: this device now. theirs: the account now.
 function merge(ref,mine,theirs){if(mine.era!==theirs.era)return mine.era>theirs.era?mine:theirs;const o={...theirs},add=(a,b,c)=>Math.max(0,(c||0)+(b||0)-(a||0));
- for(const k of['bal','plays'])o[k]=add(ref[k],mine[k],theirs[k]);o.lv=Math.max(mine.lv,theirs.lv);o.jp=theirs.jp.map((x,i)=>add(ref.jp[i],mine.jp[i],x));
+ for(const k of['bal','plays'])o[k]=add(ref[k],mine[k],theirs[k]);o.lv=Math.max(mine.lv,theirs.lv);o.jt=Math.max(mine.jt||0,theirs.jt||0);o.jp=theirs.jp.map((x,i)=>add(ref.jp[i],mine.jp[i],x));
  o.pots={};for(const k of new Set([...Object.keys(theirs.pots),...Object.keys(mine.pots)]))o.pots[k]=add(ref.pots[k],mine.pots[k],theirs.pots[k]);
  if(['free','fb','fw','stuck'].some(k=>!same(ref[k],mine[k])))for(const k of['free','fb','fw','stuck','m'])o[k]=mine[k];
  for(const k of['bet','snd','mus','fav'])if(!same(ref[k],mine[k]))o[k]=mine[k];o.t=Math.max(mine.t,theirs.t);return o}
