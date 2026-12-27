@@ -78,7 +78,7 @@ async function banner(head,win,rain){rush=false;const[h,p]=$('big').firstChild.c
  if(win)await ramp(1500,k=>p.textContent=usd(win*k));await hold(!win?1300:rush?450:1000);$('big').classList.remove('on');setTimeout(()=>$('rain').innerHTML='',1600)}
 async function count(from,win){glow();const w0=won;await ramp(rush?1:Math.min(1300,500+win/20),k=>{purse(from+win*k);winM(w0+Math.floor(win*k))});winM(w0+win);pend=Math.max(0,pend-win);purse()}
 function ui(){const f=st.free>0,lock=busy||auto>0||f,b=f?st.fb:st.bet,lv=level(st.plays),l=$('lvl');l.children[1].textContent=lv;l.lastChild.firstChild.style.width=st.plays%10*10+'%';l.setAttribute('aria-label',`Level ${lv}, ${10-st.plays%10} spins to the next`);
- $('snd').textContent=!st.snd?'Muted':st.mus?'Music':'Effects';$('snd').setAttribute('aria-label',!st.snd?'All sound off':st.mus?'Music and effects on':'Effects only');$('back').hidden=view_==='lobby';$('saveb').hidden=view_!=='lobby';$('back').disabled=busy||auto>0||f;document.body.classList.toggle('free',f&&view_==='table');
+ for(const b of $('sound').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.s===(!st.snd?'off':st.mus?'all':'fx'));$('back').hidden=view_==='lobby';$('sethome').hidden=view_!=='lobby';$('settip').hidden=view_==='lobby';$('back').disabled=busy||auto>0||f;document.body.classList.toggle('free',f&&view_==='table');
  const low=shown()<refillOf()/5&&!busy&&!f;$('offer').hidden=!low;$('lobby').classList.toggle('low',low);if(low)$('offer').innerHTML=`${img('cash')}<span>Low on money? Get ${usd(refillOf())}</span>`;
  if(view_==='lobby')return;$('go').firstChild.textContent=busy||auto?'Stop':f?'Free':'Spin';$('a').textContent=auto?'Stop auto':'Auto Spin';$('a').classList.toggle('on',auto>0);$('bv').textContent=usd(b);$('pick').disabled=lock;
  $('less').disabled=lock||st.bet<=10;$('more').disabled=lock||!ladder(shown()).some(x=>x>st.bet);$('min').disabled=$('less').disabled;$('max').disabled=$('more').disabled;$('b').disabled=busy;
@@ -287,7 +287,9 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&auto)stopAuto()});
 const setBet=n=>{st.bet=n;tone(500,.06);save();ui()};
 $('less').onclick=()=>{const n=ladder(st.bet).at(-2);if(n)setBet(n)};$('more').onclick=()=>{const n=ladder(shown()).find(x=>x>st.bet);if(n)setBet(n)};$('min').onclick=()=>setBet(10);$('max').onclick=()=>{const n=ladder(shown()).pop();if(n)setBet(n)};
 $('pick').onclick=()=>{const a=ladder(shown());$('bets').innerHTML=a.map(n=>`<button data-n="${n}" class="${n===st.bet?'pri':''}">${usd(n)}</button>`).join('');$('bdlg').showModal()};$('bets').onclick=e=>{const b=e.target.closest('button');if(b){setBet(+b.dataset.n);$('bdlg').close()}};
-$('snd').onclick=()=>{if(st.snd&&st.mus)st.mus=false;else if(st.snd)st.snd=false;else st.snd=st.mus=true;save();ui();tone(660);song()};$('fav').onclick=()=>{st.fav=st.fav.includes(st.m)?st.fav.filter(x=>x!==st.m):[...st.fav,st.m];save();ui()};
+// Sound, saving and updates live behind the gear. Saving and updates show only when it is opened from the lobby.
+$('gear').onclick=()=>{$('umsg').textContent='';$('setdlg').showModal()};
+$('sound').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.snd=b.dataset.s!=='off';st.mus=b.dataset.s!=='fx';save();ui();tone(660);song()};$('fav').onclick=()=>{st.fav=st.fav.includes(st.m)?st.fav.filter(x=>x!==st.m):[...st.fav,st.m];save();ui()};
 // Free money: offered in the lobby when low, and in a pop-up when there is too little left for the smallest bet.
 function take(){const n=refillOf();if(shown()>=n/5)return;st.bal+=n;save();purse();say('Added:',usd(n)+' on the house.');toast(`${usd(n)} added. Good luck!`);tune(UP);ui()}
 function broke(){$('cpic').innerHTML=img('cash');$('cp2').textContent=`Hey, you can get ${usd(refillOf())} on the house and keep playing.`;$('take').textContent=`Take ${usd(refillOf())}`;if(!$('cdlg').open)$('cdlg').showModal()}
@@ -304,7 +306,7 @@ window.velvetBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.cl
 /* ---------- backup screen ---------- */
 let found=null,dls=null;
 const look=()=>{found=unpack($('code').value);$('rs').disabled=!found;$('rmsg').textContent=found?`Backup found: ${usd(found.bal)}, level ${level(found.plays)}${found.t?', saved '+new Date(found.t).toLocaleDateString():''}.`:$('code').value.trim()?'That is not a complete backup code. Check that all of it was copied.':''};
-$('saveb').onclick=()=>{where();$('bmsg').textContent='';$('sdlg').showModal();send()};
+$('saveb').onclick=()=>{$('setdlg').close();where();$('bmsg').textContent='';$('sdlg').showModal();send()};
 $('code').oninput=look;$('fi').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<1e5){$('code').value=await f.text();look()}else if(f)$('rmsg').textContent='That file is too big to be a backup.';e.target.value=''};
 const swap=(s,t)=>{s.era=Date.now();load(s);save();$('rmsg').textContent=`${t} You have ${usd(st.bal)}.`};
 $('rs').onclick=()=>{if(!found)return;before=clean(st);const s=found;$('code').value='';look();swap(s,'Restored.');$('undo').hidden=false};$('undo').onclick=()=>{swap(before,'Undone.');$('undo').hidden=true};

@@ -24,10 +24,10 @@ const idle=()=>!document.querySelector('dialog[open]')&&document.getElementById(
 const LATER='velvet-reels-later',DAY=24*60*60*1000,wait=()=>{try{const t=+localStorage.getItem(LATER)||0;return Math.max(later,t)}catch(e){return later}};
 // One look at the server at a time, shared by the automatic check and the Update button.
 let looking=null;const find=()=>looking||(looking=changed().finally(()=>{looking=null}));
-// The Update button in the lobby. ask() says whether there is an update; the button ignores an earlier "Later".
-const chk=document.getElementById('chk'),toast=document.getElementById('toast');let toastT=0;
-const tell=t=>{toast.textContent=t;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),6000)};
-function manual(ask){chk.hidden=false;chk.onclick=async()=>{chk.disabled=true;toast.classList.remove('on');try{if(!navigator.onLine)throw 0;if(await ask()){if(!document.querySelector('dialog[open]'))dlg.showModal()}else tell('You have the newest version. Just uploaded one? Give it a few minutes, then check again.')}catch(e){tell('Could not check for an update. Check your connection and try again.')}chk.disabled=false}}
+// The Update button in Settings. ask() says whether there is an update; the button ignores an earlier "Later".
+const chk=document.getElementById('chk'),set=document.getElementById('setdlg'),umsg=document.getElementById('umsg');
+const tell=t=>{umsg.textContent=t};
+function manual(ask){document.getElementById('chkrow').hidden=false;chk.onclick=async()=>{chk.disabled=true;tell('');try{if(!navigator.onLine)throw 0;if(await ask()){if(set.open)set.close();if(!document.querySelector('dialog[open]'))dlg.showModal()}else tell('You have the newest version. Just uploaded one? Give it a few minutes, then check again.')}catch(e){tell('Could not check for an update. Check your connection and try again.')}chk.disabled=false}}
 let busy=false;
 async function check(){if(busy||document.hidden||!navigator.onLine||Date.now()<wait()||dlg.open)return;busy=true;try{if(await find()){while(!idle())await new Promise(r=>setTimeout(r,1500));if(!dlg.open&&Date.now()>=wait())dlg.showModal()}}catch(e){}busy=false}
 if(ok){
