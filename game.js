@@ -51,7 +51,7 @@ function load(s){clearTimeout(timer);auto=0;st=s;pend=0;try{localStorage.setItem
 
 /* ---------- sound and display ---------- */
 let ac;
-function tone(f,d=.12,at=0,type='triangle',v=.12){if(!st.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function tone(f,d=.12,at=0,type='triangle',v=.12){if(!st.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
 /* one tune for the lobby and one for each machine; it starts on the first tap, because browsers block it before that */
 let band=null,playing='';
 function song(){if(!touched)return;if(!st.snd||!st.mus||document.hidden){if(band)band.stop();playing='';return}tone(1,.001,0,'sine',.0001);if(!ac)return;band=band||new Band(ac);const T=view_==='table',k=T?'m'+st.m:'lobby';if(k===playing)return;playing=k;band.start(STYLE[T?M().label:'lobby'],T?st.m+1:0,T?.3:.22)}
@@ -68,9 +68,9 @@ async function count(from,win){glow();const w0=won;await ramp(Math.min(1300,500+
 function ui(){const f=st.free>0,lock=busy||auto>0||f,b=f?st.fb:st.bet,lv=level(st.plays),l=$('lvl');l.children[1].textContent=lv;l.lastChild.firstChild.style.width=st.plays%10*10+'%';l.setAttribute('aria-label',`Level ${lv}, ${10-st.plays%10} spins to the next`);
  $('snd').textContent=!st.snd?'Muted':st.mus?'Music':'Effects';$('snd').setAttribute('aria-label',!st.snd?'All sound off':st.mus?'Music and effects on':'Effects only');$('back').hidden=view_==='lobby';$('saveb').hidden=view_!=='lobby';$('back').disabled=busy||auto>0||f;document.body.classList.toggle('free',f&&view_==='table');
  const low=shown()<refillOf()/5&&!busy&&!f;$('offer').hidden=!low;$('lobby').classList.toggle('low',low);if(low)$('offer').innerHTML=`${img('cash')}<span>Low on money? Get ${usd(refillOf())}</span>`;
- if(view_==='lobby')return;$('go').firstChild.textContent=choose?'Skip':busy?'Stop':f?'Free':'Spin';$('a').textContent=auto?`Stop (${auto})`:'Auto 10';$('a').classList.toggle('on',auto>0);$('bv').textContent=usd(b);$('pick').disabled=lock;
- $('less').disabled=lock||st.bet<=10;$('more').disabled=lock||!ladder(shown()).some(x=>x>st.bet);$('min').disabled=$('less').disabled;$('max').disabled=$('more').disabled;$('b').disabled=busy;
- if(!busy){jv=st.jp.slice();potv=st.pots[st.m]||0}for(let i=0;i<3;i++)$('j'+i).textContent=jtxt(i,b);$('mb').textContent=usd(b);const off=b<GRAND;$('j2').closest('div').classList.toggle('off',off);if(off)$('j2').textContent=`Bet ${usd(GRAND)} to play`;chart(b,f);scene();$('fav').classList.toggle('on',st.fav.includes(st.m));$('fav').setAttribute('aria-pressed',st.fav.includes(st.m))}
+ if(view_==='lobby')return;$('go').firstChild.textContent=choose?'Nudge':busy?'Stop':f?'Free':'Spin';$('a').textContent=auto?'Stop auto':'Auto Spin';$('a').classList.toggle('on',auto>0);$('bv').textContent=usd(b);$('pick').disabled=lock;
+ $('less').disabled=lock||st.bet<=10;$('more').disabled=lock||!ladder(shown()).some(x=>x>st.bet);$('min').disabled=$('less').disabled;$('max').disabled=$('more').disabled;$('b').disabled=busy;$('go').disabled=!!choose;
+ if(!busy){jv=st.jp.slice();potv=st.pots[st.m]||0}for(let i=0;i<3;i++)$('j'+i).textContent=jtxt(i,b);$('mb').textContent=usd(b);const off=b<GRAND;$('j2').closest('div').classList.toggle('off',off);if(off)$('j2').textContent=`Bet ${usd(GRAND)}+`;chart(b,f);scene();$('fav').classList.toggle('on',st.fav.includes(st.m));$('fav').setAttribute('aria-pressed',st.fav.includes(st.m))}
 
 /* ---------- lobby ---------- */
 const RING=['var(--m0)','var(--m1)','var(--m2)','var(--m3)'],TABS=[['all','All'],['open','Open'],['three','Classic 3-reel'],['fav','Favorites'],...TH.map((t,i)=>['t'+i,t[0]])];
@@ -87,13 +87,18 @@ $('back').onclick=()=>go('lobby');
 /* ---------- fit any screen ---------- */
 // Some tablets count the strip behind the system buttons as part of the screen. So the layout goes by the space the game really gets,
 // and a machine that would still be too tall is scaled down until all of it shows, with room for the nudge arrows.
+// Trying sizes is slow on phones, so the pictures are hidden meanwhile and each answer is remembered.
+const fits={};
 function fit(){const A=$('app'),h=A.clientHeight;if(!h)return;document.documentElement.style.setProperty('--dh',h/100+'px');const T=$('table'),r=$('rig'),f=$('frame');if(T.hidden)return;
  const W=T.clientWidth,H=T.clientHeight,land=W>H&&innerHeight<=600,low=land?640:345,cap=land?.97:.94,add=D().c===3&&!f.classList.contains('nudging'),
   put=(w,z)=>{w?T.style.setProperty('--w',w+'px'):T.style.removeProperty('--w');r.style.setProperty('--z',z);return T.scrollHeight<=H&&T.scrollWidth<=W+1};
- if(add)f.classList.add('nudging');
+ const key=[W,H,innerHeight<=600,D().c,D().r,fillOf(M())||M().label,$('sign').offsetHeight,document.fonts.status].join(),old=fits[key];
+ if(old){put(...old);if(T.scrollHeight<=H&&T.scrollWidth<=W+1)return}
+ T.classList.add('sizing');if(add)f.classList.add('nudging');let now=[0,1];
  // keep the normal size when it fits; otherwise weigh a wider machine against smaller lettering
- if(!put(0,1)||r.offsetWidth<Math.min(low,W*.9)){let best=0,bw=low,bz=.45,first=0;for(let z=1;z>.4&&!(first&&z<first-.15);z=+(z-.025).toFixed(3)){const top=Math.min(land?1300:900,W*cap/z);if(top<low&&z>.45)continue;if(!put(Math.min(low,top),z))continue;let a=Math.min(low,top),b=top;while(b-a>8){const m=(a+b)/2;put(m,z)?a=m:b=m}first=first||z;const s=a*z**2.5;if(s>best){best=s;bw=a;bz=z}}put(bw,bz)}
- if(add)f.classList.remove('nudging')}
+ if(!put(0,1)||r.offsetWidth<Math.min(low,W*.9)){let best=0,bw=low,bz=.45,first=0;let lo=0,hi=23;while(lo<hi){const m=lo+hi>>1,z=1-m*.025,top=Math.min(land?1300:900,W*cap/z);top<low&&z>.45||!put(Math.min(low,top),z)?lo=m+1:hi=m}
+  for(let z=+(1-lo*.025).toFixed(3);z>.4&&!(first&&z<first-.15);z=+(z-.025).toFixed(3)){const top=Math.min(land?1300:900,W*cap/z);if(top<low&&z>.45)continue;let a=Math.max(Math.min(low,top),best*.985/z**2.5),b=top;if(a>b||!put(a,z))continue;while(b-a>12){const m=(a+b)/2;put(m,z)?a=m:b=m}first=first||z;const s=a*z**2.5;if(s>best*.985){best=Math.max(best,s);bw=a;bz=z}}now=[bw,bz];put(bw,bz)}
+ if(add)f.classList.remove('nudging');T.classList.remove('sizing');fits[key]=now}
 new ResizeObserver(()=>fit()).observe($('app'));addEventListener('orientationchange',()=>setTimeout(fit,300));
 
 /* ---------- a machine ---------- */
@@ -138,8 +143,8 @@ async function fall(step,next){const T=calm?0:300;document.querySelectorAll('.hi
 const names=(h,m)=>h.length>1?`${h.length} lines pay`:'Line pays';
 function jackpot(hs,grand){const d=D();let j=-1;for(const h of hs)if(h.len===d.c){const k='APL'.indexOf(h.who);j=Math.max(j,k===2&&!grand?1:k)}return j}
 
-/* nudge: wait for the player to push one reel up or down */
-function askNudge(n){return new Promise(res=>{const el=document.createElement('div');el.id='nud';const ar=u=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${u?'M12 4l10 14H2z':'M12 20L2 6h20z'}"/></svg>`;const top=n.opts.find(o=>o.mult===n.best),bt=(c,d)=>{const y=top.c===c&&top.d===d;return`<button data-c="${c}" data-d="${d}" style="--d:${d}" class="${y?'best':''}" aria-label="Nudge reel ${c+1} ${d>0?'up':'down'}${y?', this one wins':''}">${ar(d>0)}</button>`};el.innerHTML=[0,1,2].map(c=>bt(c,1)+bt(c,-1)).join('');$('frame').append(el);$('frame').classList.add('nudging');let t=0;const done=o=>{clearTimeout(t);choose=null;el.remove();$('frame').classList.remove('nudging');ui();res(o)};choose=()=>done(null);el.onclick=e=>{const b=e.target.closest('button');if(b)done(n.opts.find(o=>o.c==b.dataset.c&&o.d==b.dataset.d))};if(auto)t=setTimeout(()=>done(n.opts.find(o=>o.mult===n.best)),1100);ui()})}
+/* nudge: wait for the player to push one reel up or down. The big button does nothing until then, so a stray tap can't lose the win. */
+function askNudge(n){return new Promise(res=>{const el=document.createElement('div');el.id='nud';const ar=u=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${u?'M12 4l10 14H2z':'M12 20L2 6h20z'}"/></svg>`;const top=n.opts.find(o=>o.mult===n.best),bt=(c,d)=>{const y=top.c===c&&top.d===d;return`<button data-c="${c}" data-d="${d}" style="--d:${d}" class="${y?'best':''}" aria-label="Nudge reel ${c+1} ${d>0?'up':'down'}${y?', this one wins':''}">${ar(d>0)}</button>`};el.innerHTML=[0,1,2].map(c=>bt(c,1)+bt(c,-1)).join('');$('frame').append(el);$('frame').classList.add('nudging');let t=0;const done=o=>{clearTimeout(t);choose=null;el.remove();$('frame').classList.remove('nudging');ui();res(o)};choose=true;el.onclick=e=>{const b=e.target.closest('button');if(b)done(n.opts.find(o=>o.c==b.dataset.c&&o.d==b.dataset.d))};if(auto)t=setTimeout(()=>done(n.opts.find(o=>o.mult===n.best)),1100);ui()})}
 async function push(o){const R=D().r,st_=document.querySelectorAll('.strip')[o.c],old=grid[o.c],nw=o.grid[o.c],N=R+1;st_.innerHTML=(o.d>0?[...old,nw.at(-1)]:[nw[0],...old]).map(s=>cell(s)).join('');const a=o.d>0?0:-1,b=o.d>0?-1:0,at=x=>`translateY(${x/N*100}%)`;tone(300,.1,0,'square',.08);buzz(20);if(!calm)await st_.animate([{transform:at(a)},{transform:at(b)}],{duration:380,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'both'}).finished;paint(o.grid)}
 
 /* ---------- bonus rounds ---------- */
@@ -213,7 +218,7 @@ async function event(p,bet){const E=$('ev'),[,title,pic]=EV[M().label],cash=v=>u
 
 /* ---------- one spin ---------- */
 async function spin(){
- if(choose)return choose();if(busy){if(cut){stopNow=true;cut()}return}
+ if(choose)return;if(busy){if(cut){stopNow=true;cut()}return}
  clearTimeout(timer);const isFree=st.free>0;
  if(!isFree&&st.bal<st.bet){auto=0;const b=ladder(st.bal).pop();if(b){st.bet=b;say(`Bet lowered to ${usd(b)} to fit your balance.`)}else{say('Out of money.');broke()}save();ui();return}
  busy=true;stopNow=false;const m=M(),d=D(),bet=isFree?st.fb:st.bet,grand=bet>=GRAND,o=play(d,isFree,isFree&&st.stuck?st.stuck.map(x=>[+x[0],+x[2]]):null,grand),fx=isFree?d.x:1;
@@ -243,7 +248,9 @@ async function spin(){
  pend=0;busy=false;const out=st.bal<10&&!st.free;if(out){auto=0;say('Out of money.')}lane(st.free>0);purse();ui();adopt();if(out&&st.bal<10)broke();if(view_==='table'&&(st.free||auto))timer=setTimeout(spin,win?750:380)}
 
 /* ---------- buttons and screens ---------- */
-$('go').onclick=spin;$('a').onclick=()=>{if(auto){auto=0;if(!st.free)clearTimeout(timer);ui()}else{auto=10;ui();if(!busy)spin()}};
+$('go').onclick=spin;$('a').onclick=()=>{if(auto){auto=0;if(!st.free)clearTimeout(timer);ui()}else{auto=Infinity;ui();if(!busy)spin()}};
+// Auto Spin runs until the player stops it, so it also stops when they leave the game.
+addEventListener('visibilitychange',()=>{if(document.hidden&&auto){auto=0;if(!st.free)clearTimeout(timer);ui()}});
 const setBet=n=>{st.bet=n;tone(500,.06);save();ui()};
 $('less').onclick=()=>{const n=ladder(st.bet).at(-2);if(n)setBet(n)};$('more').onclick=()=>{const n=ladder(shown()).find(x=>x>st.bet);if(n)setBet(n)};$('min').onclick=()=>setBet(10);$('max').onclick=()=>{const n=ladder(shown()).pop();if(n)setBet(n)};
 $('pick').onclick=()=>{const a=ladder(shown());$('bets').innerHTML=a.map(n=>`<button data-n="${n}" class="${n===st.bet?'pri':''}">${usd(n)}</button>`).join('');$('bdlg').showModal()};$('bets').onclick=e=>{const b=e.target.closest('button');if(b){setBet(+b.dataset.n);$('bdlg').close()}};
@@ -255,7 +262,7 @@ $('offer').onclick=take;$('take').onclick=()=>{$('cdlg').close();take()};
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&view_==='table'&&$('bonus').hidden&&$('ev').hidden&&!document.querySelector('dialog[open]')&&e.target.tagName!=='BUTTON'){e.preventDefault();spin()}});
 $('b').onclick=()=>{const m=M(),d=D(),b=st.free?st.fb:st.bet,L=linesOf(d),h=d.c===3?['3']:['3','4','5'],top=k=>d.c===3?'three':'five';$('rules').innerHTML=`<div style="--n:${h.length}"><div class="row"><span></span><span>At a ${usd(b)} bet</span>${h.map(x=>`<span>${x}</span>`).join('')}</div>${Object.keys(d.P).map(k=>`<div class="row">${img(m.art[k])}<span>${{L:'Wild, Grand',P:'Major',A:'Minor'}[k]||''}</span>${d.P[k].map((v,i)=>`<span>${usd(i===d.P[k].length-1&&'APL'.includes(k)?jpOf('APL'.indexOf(k),b):v*b/10)}</span>`).join('')}</div>`).join('')}</div>
- <p>${d.f==='nudge'?'Only the middle row pays, when all 3 match. In free spins, all five lines below pay, and the machine pushes reels into place for you.':'Lines pay when 3 or more match from the left.'} The wild stands in for anything except the bonus symbol. A win is never less than your bet.</p><p>${INFO[d.f]}.${d.f==='drop'?' Each chain pays one more time than the last.':d.f==='nudge'?' Whenever one push would make a match, you get a nudge, and the arrow to press glows. Auto picks the best one for you.':''}</p><p>${d.f==='nudge'?'Three':'Three or more'} ${img(m.art.H).replace('style="','style="display:inline-block;width:34px;height:34px;vertical-align:middle;')} ${d.f==='nudge'?'in a row across the middle':'anywhere'} spin the bonus wheel. It can land on ${bonusName(m)}, ${d.n} free spins${d.x>1?` paying ${d.x} times`:''}, cash, or the Minor, Major or Grand jackpot. The slices are drawn at their true odds.</p><p>Part of every bet goes into the jackpots: 1% to the Minor, 1.5% to the Major and 2.5% to the Grand. They keep growing until you hit them, on any machine.</p>${fillOf(m)?`<p>${fillOf(m)==='pig'?'The glass pig':'The gold pot'} keeps a tenth of every bet. Once it holds ${POTMIN} bets or more, it can ${fillOf(m)==='pig'?'burst':'spill over'} on any spin, about once in ${POTODDS}, and you win all of it.</p>`:''}<p>${EV[m.label][1]} can hit on any spin, about once in ${EVODDS(m)}. ${evText(m)}</p><p>The Grand jackpot needs a bet of ${usd(GRAND)} or more. Below that, ${top()} wilds pay the Major.</p>
+ <p>${d.f==='nudge'?'Only the middle row pays, when all 3 match. In free spins, all five lines below pay, and the machine pushes reels into place for you.':'Lines pay when 3 or more match from the left.'} The wild stands in for anything except the bonus symbol. A win is never less than your bet.</p><p>${INFO[d.f]}.${d.f==='drop'?' Each chain pays one more time than the last.':d.f==='nudge'?' Whenever one push would make a match, you get a nudge, and the arrow to press glows. The big button waits until you press one. Auto Spin picks the best one for you.':''}</p><p>${d.f==='nudge'?'Three':'Three or more'} ${img(m.art.H).replace('style="','style="display:inline-block;width:34px;height:34px;vertical-align:middle;')} ${d.f==='nudge'?'in a row across the middle':'anywhere'} spin the bonus wheel. It can land on ${bonusName(m)}, ${d.n} free spins${d.x>1?` paying ${d.x} times`:''}, cash, or the Minor, Major or Grand jackpot. The slices are drawn at their true odds.</p><p>Part of every bet goes into the jackpots: 1% to the Minor, 1.5% to the Major and 2.5% to the Grand. They keep growing until you hit them, on any machine.</p>${fillOf(m)?`<p>${fillOf(m)==='pig'?'The glass pig':'The gold pot'} keeps a tenth of every bet. Once it holds ${POTMIN} bets or more, it can ${fillOf(m)==='pig'?'burst':'spill over'} on any spin, about once in ${POTODDS}, and you win all of it.</p>`:''}<p>${EV[m.label][1]} can hit on any spin, about once in ${EVODDS(m)}. ${evText(m)}</p><p>The Grand jackpot needs a bet of ${usd(GRAND)} or more. Below that, ${top()} wilds pay the Major.</p>
  <p>About ${Math.round(d.i[1]*100)} spins in 100 pay something, and the bonus starts about once in ${d.i[3]} spins. Over a long run this machine returns about $${Math.round((d.i[0]+.05+(fillOf(m)?.1:0)+evWorth(m)/EVODDS(m))*100)} for every $100 bet${d.f==='nudge'?' if you nudge the right way':''}.</p><h2>The lines</h2><div id="map">${L.map((l,i)=>`<svg viewBox="0 0 ${d.c*10} ${d.r*10}" role="img" aria-label="Line ${i+1}"><polyline points="${l.slice(0,d.c).map((y,x)=>`${x*10+5},${y*10+5}`).join(' ')}" fill="none" stroke="#ffd86b" stroke-width="4" stroke-linejoin="round"/></svg>`).join('')}</div>`;$('dlg').showModal()};
 
 // The Android app calls this for the Back button. False means there is nothing left to close.

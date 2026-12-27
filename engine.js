@@ -10,10 +10,10 @@ const liveLines=(m,free)=>m.f==='nudge'&&!free?1:linesOf(m).length;
 const rnd=n=>Math.floor(Math.random()*n);
 function score(m,g,wm,grand,free){let mult=0;const hits=[],L=linesOf(m);
  for(let n=0;n<liveLines(m,free);n++){const ln=L[n];let w=0;while(w<m.c&&g[w][ln[w]]==='L')w++;
-  let best=0,len=w,who='L',wild=w>0;if(w>=3)best=w===m.c&&!grand?m.P.P[w-3]:m.P.L[w-3];
+  let best=0,len=w,who='L';if(w>=3)best=w===m.c&&!grand?m.P.P[w-3]:m.P.L[w-3];
   if(w<m.c){const s=g[w][ln[w]];if(s!=='H'){let k=w,any=w>0;while(k<m.c&&(g[k][ln[k]]===s||g[k][ln[k]]==='L')){if(g[k][ln[k]]==='L')any=true;k++}
-   if(k>=3&&m.P[s][k-3]>best){best=m.P[s][k-3];len=k;who=s;wild=any}}}
-  if(best){if(wild&&wm>1&&who!=='L')best*=wm;mult+=best;hits.push({n,len,who})}}
+   const v=k>=3?m.P[s][k-3]*(any?wm:1):0;if(v>best){best=v;len=k;who=s}}}
+  if(best){mult+=best;hits.push({n,len,who})}}
  return{mult,hits}}
 function drawSym(m,c){let s;do s=m.S[c][rnd(m.S[c].length)];while(s==='H');return s}
 const view=(m,k)=>m.S.map((s,c)=>Array.from({length:m.r},(_,i)=>s[(k[c]+i+s.length)%s.length]));
@@ -34,6 +34,7 @@ function play(m,free,stuck,grand){
   out.steps[d-1].from=from}
  if(m.f==='stick'&&free){out.stuck=[];land.forEach((c,i)=>c.forEach((s,y)=>s==='L'&&out.stuck.push([i,y])))}
  // In free spins the machine makes the push itself (auto), so winners line up on their own.
- if(m.f==='nudge'&&!out.mult&&scat<3&&Math.random()<m.q){let best=0;const opts=[];for(let c=0;c<m.c;c++)for(const d of[-1,1]){const q=k.slice();q[c]=(q[c]+d+m.S[c].length)%m.S[c].length;const v=view(m,q),r=score(m,v,1,grand,free);opts.push({c,d,k:q,grid:v,hits:r.hits,mult:r.mult});if(r.mult>best)best=r.mult}
-  if(best)out.nudge={opts,best,auto:!!free}}
+ if(m.f==='nudge'&&!out.mult&&scat<3){let best=0;const opts=[];for(let c=0;c<m.c;c++)for(const d of[-1,1]){const q=k.slice();q[c]=(q[c]+d+m.S[c].length)%m.S[c].length;const v=view(m,q),r=score(m,v,1,grand,free);opts.push({c,d,k:q,grid:v,hits:r.hits,mult:r.mult});if(r.mult>best)best=r.mult}
+  // q sets how often a push is offered. The rest of the time the reels stop somewhere no push would help, so a near match on screen always comes with arrows.
+  if(best){if(Math.random()<m.q)out.nudge={opts,best,auto:!!free};else{let o;do o=play(m,free,stuck,grand);while(o.mult||o.nudge||o.scat>2);return o}}}
  return out}

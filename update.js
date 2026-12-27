@@ -19,7 +19,7 @@ async function changed(){const c=await caches.open(STORE);
  const odd=await Promise.all(FILES.map(async f=>{const old=await c.match(f);if(!old)return false;const now=await get(f,{method:'HEAD',cache:'no-store'});return tag(now)&&tag(now)!==tag(old)&&!(date(now)&&date(old)&&date(now)<date(old)+60000)}));
  for(const f of FILES.filter((_,i)=>odd[i])){const now=await get(f,{cache:'reload'}),copy=now.clone();if(!await same(await c.match(f),now))return true;await c.put(f,new Response(await copy.blob(),{headers:copy.headers}))}
  return false}
-const idle=()=>!document.querySelector('dialog[open]')&&document.getElementById('bonus').hidden&&!/Stop|Skip/.test(document.getElementById('go').textContent);
+const idle=()=>!document.querySelector('dialog[open]')&&document.getElementById('bonus').hidden&&!/Stop|Nudge/.test(document.getElementById('go').textContent);
 // "Later" is remembered on the device, so closing and reopening the game doesn't ask again for a day.
 const LATER='velvet-reels-later',DAY=24*60*60*1000,wait=()=>{try{const t=+localStorage.getItem(LATER)||0;return Math.max(later,t)}catch(e){return later}};
 let busy=false;
